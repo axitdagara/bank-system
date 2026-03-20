@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Transactions - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/admin/dashboard">Admin</a></li>
+                <li><a href="/admin/users">Users</a></li>
+                <li><a href="/admin/transactions">Transactions</a></li>
+                <li><a href="/admin/audit-logs">Audit Logs</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2 style="margin-bottom: 2rem; color: var(--dark-text);">💳 All Transactions</h2>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <form action="/admin/transactions" method="GET" class="card-form" style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 0.75rem; align-items: end;">
+                <div>
+                    <label style="margin-bottom: 0.4rem; display: block;">Search (sender or recipient)</label>
+                    <input type="text" name="q" value="{{ query }}" placeholder="Search by name or email">
+                </div>
+                <div>
+                    <label style="margin-bottom: 0.4rem; display: block;">Type</label>
+                    <select name="type">
+                        <option value="all" {% if selected_type == 'all' %}selected{% endif %}>All Types</option>
+                        {% for tx_type in tx_types %}
+                        <option value="{{ tx_type['type'] }}" {% if selected_type == tx_type['type'] %}selected{% endif %}>{{ tx_type['type'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn-small" style="width: auto;">Filter</button>
+            </form>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box" style="border-top-color: #3b82f6;">
+                <div class="stat-value" style="color: #3b82f6;">{{ stats['total_count'] }}</div>
+                <div class="stat-label">Matching Transactions</div>
+            </div>
+            <div class="stat-box" style="border-top-color: #f59e0b;">
+                <div class="stat-value" style="color: #f59e0b;">₹{{ stats['total_volume'] }}</div>
+                <div class="stat-label">Matching Volume</div>
+            </div>
+        </div>
+
+        <div class="table-container" style="margin-top: 1.5rem;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Sender</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Recipient</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if transactions %}
+                        {% for t in transactions %}
+                        <tr>
+                            <td>#{{ t['id'] }}</td>
+                            <td>
+                                <strong>{{ t['user_name'] }}</strong><br>
+                                <small style="color: var(--gray-text);">{{ t['user_email'] }}</small>
+                            </td>
+                            <td>
+                                <span class="transaction-type {% if t['type'] == 'Deposit' %}type-deposit{% elif t['type'] == 'Withdraw' %}type-withdraw{% else %}admin-badge admin-badge-yes{% endif %}">
+                                    {{ t['type'] }}
+                                </span>
+                            </td>
+                            <td><strong>₹{{ t['amount'] }}</strong></td>
+                            <td>
+                                {% if t['recipient_name'] %}
+                                <strong>{{ t['recipient_name'] }}</strong><br>
+                                <small style="color: var(--gray-text);">{{ t['recipient_email'] }}</small>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>{{ t['date'][:16] if t['date'] else 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--gray-text); padding: 2rem;">
+                            No transactions found
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/admin/dashboard" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Admin Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

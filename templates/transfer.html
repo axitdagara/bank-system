@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfer Money - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/transactions">Transactions</a></li>
+                <li><a href="/transfer">Transfer</a></li>
+                <li><a href="/loans">Loans</a></li>
+                <li><a href="/budget">Budget</a></li>
+                <li><a href="/analytics">Analytics</a></li>
+                <li><a href="/profile">Profile</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div style="max-width: 600px; margin: 2rem auto;">
+            <div class="card">
+                <h2>💸 Transfer Money</h2>
+                <p style="color: var(--gray-text); margin-bottom: 2rem;">Send money to other users instantly</p>
+
+                <form action="/transfer" method="post" class="profile-form">
+                    <div class="form-group">
+                        <label for="recipient_id">Select Recipient</label>
+                        <select id="recipient_id" name="recipient_id" required>
+                            <option value="">Choose a recipient...</option>
+                            {% for user in users %}
+                            <option value="{{ user['id'] }}">{{ user['name'] }} ({{ user['email'] }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Amount (₹)</label>
+                        <input type="number" id="amount" name="amount" placeholder="Enter amount" min="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="source_account_type">Send From Account</label>
+                        <select id="source_account_type" name="source_account_type" required>
+                            <option value="savings">Savings Account</option>
+                            <option value="current">Current Account</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-success">Send Money</button>
+                    <a href="/dashboard" style="display: block; text-align: center; margin-top: 1rem; color: var(--primary-color); text-decoration: none;">← Back to Dashboard</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

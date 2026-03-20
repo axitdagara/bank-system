@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/admin/dashboard">Admin</a></li>
+                <li><a href="/admin/users">Users</a></li>
+                <li><a href="/admin/transactions">Transactions</a></li>
+                <li><a href="/admin/audit-logs">Audit Logs</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2 style="margin-bottom: 2rem; color: var(--dark-text);">👥 Manage Users</h2>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <h3>Important Rules</h3>
+            <ul style="margin-left: 1.25rem; color: var(--gray-text);">
+                <li>Only one unique admin account exists in the system.</li>
+                <li>The unique admin email cannot be changed from this page.</li>
+                <li>Admin account cannot be deactivated or deleted.</li>
+            </ul>
+        </div>
+
+        {% for user in users %}
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <div>
+                    <h3 style="margin-bottom: 0.3rem;">#{{ user['id'] }} {{ user['name'] }}</h3>
+                    <p style="color: var(--gray-text); margin: 0;">{{ user['email'] }}</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    {% if user['is_admin'] %}
+                    <span class="admin-badge admin-badge-yes">Unique Admin</span>
+                    {% else %}
+                    <span class="admin-badge admin-badge-no">Standard User</span>
+                    {% endif %}
+
+                    {% if user['is_active'] %}
+                    <span class="admin-badge admin-badge-yes">Active</span>
+                    {% else %}
+                    <span class="admin-badge admin-badge-no">Inactive</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="stats-grid" style="margin-bottom: 1rem;">
+                <div class="stat-box">
+                    <div class="stat-value">₹{{ user['balance'] }}</div>
+                    <div class="stat-label">Current Balance</div>
+                </div>
+                <div class="stat-box" style="border-top-color: #6366f1;">
+                    <div class="stat-value" style="color: #6366f1;">{{ user['transaction_count'] or 0 }}</div>
+                    <div class="stat-label">Transactions</div>
+                </div>
+                <div class="stat-box" style="border-top-color: #0ea5e9;">
+                    <div class="stat-value" style="color: #0ea5e9;">{{ user['created_at'][:10] if user['created_at'] else 'N/A' }}</div>
+                    <div class="stat-label">Joined</div>
+                </div>
+                <div class="stat-box" style="border-top-color: #f59e0b;">
+                    <div class="stat-value" style="color: #f59e0b; font-size: 1rem;">{{ user['last_activity'][:16] if user['last_activity'] else 'No activity' }}</div>
+                    <div class="stat-label">Last Activity</div>
+                </div>
+            </div>
+
+            <form action="/admin/user/{{ user['id'] }}/update" method="POST" class="profile-form" style="margin-bottom: 1rem;">
+                <div class="form-row">
+                    <div class="form-group" style="margin: 0;">
+                        <label>Name</label>
+                        <input type="text" name="name" value="{{ user['name'] }}" required>
+                    </div>
+                    <div class="form-group" style="margin: 0;">
+                        <label>Email</label>
+                        <input type="email" name="email" value="{{ user['email'] }}" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin: 0;">
+                        <label>Balance</label>
+                        <input type="number" name="balance" value="{{ user['balance'] }}" min="0" required>
+                    </div>
+                    <div class="form-group" style="margin: 0; display: flex; align-items: end;">
+                        <button type="submit" class="btn-small" style="width: auto;">Save User Details</button>
+                    </div>
+                </div>
+            </form>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+                <form action="/admin/user/{{ user['id'] }}/reset-password" method="POST" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                    <input type="password" name="new_password" placeholder="New password" minlength="6" required style="max-width: 220px;">
+                    <button type="submit" class="btn-small" style="width: auto; background: #0284c7;">Reset Password</button>
+                </form>
+
+                {% if not user['is_admin'] %}
+                <form action="/admin/user/{{ user['id'] }}/toggle-status" method="POST" style="display: inline;">
+                    <button type="submit" class="btn-small" style="width: auto; background: #6b7280;">
+                        {% if user['is_active'] %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                </form>
+
+                <form action="/admin/user/{{ user['id'] }}/delete" method="POST" style="display: inline;" onsubmit="return confirm('Delete this user and all related records?');">
+                    <button type="submit" class="btn-small btn-danger" style="width: auto;">Delete User</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/admin/dashboard" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Admin Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

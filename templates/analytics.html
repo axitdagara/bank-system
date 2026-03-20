@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/transactions">Transactions</a></li>
+                <li><a href="/transfer">Transfer</a></li>
+                <li><a href="/loans">Loans</a></li>
+                <li><a href="/budget">Budget</a></li>
+                <li><a href="/analytics">Analytics</a></li>
+                <li><a href="/profile">Profile</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 style="margin-bottom: 2rem; color: var(--dark-text);">📈 Financial Analytics</h2>
+
+        <!-- AI Insights -->
+        <div class="card insights-card" style="margin-bottom: 2rem;">
+            <h3>🤖 AI Insights</h3>
+            <p style="margin: 1rem 0; font-size: 1.1rem;">{{ insights['recommendation'] }}</p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
+                <div>
+                    <small style="opacity: 0.9;">Total Deposits (30 days)</small>
+                    <div style="font-size: 1.5rem; font-weight: 700;">₹{{ insights['total_deposit'] }}</div>
+                </div>
+                <div>
+                    <small style="opacity: 0.9;">Total Withdraws (30 days)</small>
+                    <div style="font-size: 1.5rem; font-weight: 700;">₹{{ insights['total_withdrawal'] }}</div>
+                </div>
+                <div>
+                    <small style="opacity: 0.9;">Avg Transaction</small>
+                    <div style="font-size: 1.5rem; font-weight: 700;">₹{{ insights['avg_transaction'] }}</div>
+                </div>
+                <div>
+                    <small style="opacity: 0.9;">Highest Transaction</small>
+                    <div style="font-size: 1.5rem; font-weight: 700;">₹{{ insights['highest_transaction'] }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>Monthly Trends</h3>
+                <canvas id="trendChart"></canvas>
+            </div>
+
+            <div class="card">
+                <h3>Transaction Breakdown</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Detailed Stats Table -->
+        <div class="card" style="margin-top: 2rem;">
+            <h3>Transaction Summary</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Count</th>
+                            <th>Total Amount</th>
+                            <th>Average</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in category_data %}
+                        <tr>
+                            <td>
+                                <span class="transaction-type {% if cat['type'] == 'Deposit' %}type-deposit{% else %}type-withdraw{% endif %}">
+                                    {{ cat['type'] }}
+                                </span>
+                            </td>
+                            <td>{{ cat['count'] }}</td>
+                            <td><strong>₹{{ cat['total'] }}</strong></td>
+                            <td>₹{{ (cat['total'] / cat['count']) | int }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/export-statement" class="btn-secondary" style="display: inline-block; padding: 0.75rem 1.5rem; text-decoration: none; color: white; border-radius: 8px;">📥 Export Statement</a>
+            <a href="/dashboard" style="margin-left: 1rem; color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script id="monthly-data-json" type="application/json">
+        [
+        {% for item in monthly_data %}
+            {
+                "month": {{ item['month'] | tojson }},
+                "deposits": {{ (item['deposits'] or 0) | int }},
+                "withdraws": {{ (item['withdraws'] or 0) | int }}
+            }{{ "," if not loop.last else "" }}
+        {% endfor %}
+        ]
+    </script>
+
+    <script id="category-data-json" type="application/json">
+        [
+        {% for item in category_data %}
+            {
+                "type": {{ item['type'] | tojson }},
+                "count": {{ (item['count'] or 0) | int }},
+                "total": {{ (item['total'] or 0) | int }}
+            }{{ "," if not loop.last else "" }}
+        {% endfor %}
+        ]
+    </script>
+
+    <script>
+        const monthlyData = JSON.parse(document.getElementById('monthly-data-json').textContent || '[]');
+        const categoryRows = JSON.parse(document.getElementById('category-data-json').textContent || '[]');
+
+        const trendData = {
+            labels: monthlyData.map((item) => item.month),
+            datasets: [
+                {
+                    label: 'Deposits',
+                    data: monthlyData.map((item) => item.deposits || 0),
+                    borderColor: '#16a34a',
+                    backgroundColor: 'rgba(22, 163, 74, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Withdrawals',
+                    data: monthlyData.map((item) => item.withdraws || 0),
+                    borderColor: '#dc2626',
+                    backgroundColor: 'rgba(220, 38, 38, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        };
+
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'line',
+            data: trendData,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        // Category Pie Chart
+        const chartColors = ['#16a34a', '#dc2626', '#2563eb', '#f59e0b', '#7c3aed', '#14b8a6'];
+
+        const categoryData = {
+            labels: categoryRows.map((item) => item.type),
+            datasets: [{
+                data: categoryRows.map((item) => item.total || 0),
+                backgroundColor: categoryRows.map((_, index) => chartColors[index % chartColors.length]),
+                borderColor: categoryRows.map((_, index) => chartColors[index % chartColors.length]),
+                borderWidth: 2
+            }]
+        };
+
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: categoryData,
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Accounts - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/transactions">Transactions</a></li>
+                <li><a href="/transfer">Transfer</a></li>
+                <li><a href="/loans">Loans</a></li>
+                <li><a href="/budget">Budget</a></li>
+                <li><a href="/analytics">Analytics</a></li>
+                <li><a href="/profile">Profile</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2 style="margin-bottom: 2rem; color: var(--dark-text);">🏦 Loan Accounts</h2>
+
+        <div class="stats-grid" style="margin-bottom: 2rem;">
+            <div class="stat-box" style="border-top-color: #16a34a;">
+                <div class="stat-value" style="color: #16a34a;">₹{{ user['savings_balance'] or 0 }}</div>
+                <div class="stat-label">Savings Balance</div>
+            </div>
+            <div class="stat-box" style="border-top-color: #0ea5e9;">
+                <div class="stat-value" style="color: #0ea5e9;">₹{{ user['current_balance'] or 0 }}</div>
+                <div class="stat-label">Current Balance</div>
+            </div>
+            <div class="stat-box" style="border-top-color: #f59e0b;">
+                <div class="stat-value" style="color: #f59e0b;">₹{{ user['balance'] or 0 }}</div>
+                <div class="stat-label">Total Balance</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <h3>Create Loan Account</h3>
+            <p style="color: var(--gray-text); margin-bottom: 1rem;">
+                Link your loan EMI with either Savings or Current account.
+            </p>
+            <form action="/loans/create" method="POST" class="profile-form">
+                <div class="form-row">
+                    <div class="form-group" style="margin: 0;">
+                        <label for="loan_name">Loan Name</label>
+                        <input type="text" id="loan_name" name="loan_name" placeholder="Home Loan / Car Loan" required>
+                    </div>
+                    <div class="form-group" style="margin: 0;">
+                        <label for="linked_account_type">EMI Linked Account</label>
+                        <select id="linked_account_type" name="linked_account_type" required>
+                            <option value="savings">Savings Account</option>
+                            <option value="current">Current Account</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin: 0;">
+                        <label for="principal_amount">Principal Amount (₹)</label>
+                        <input type="number" id="principal_amount" name="principal_amount" min="1" required>
+                    </div>
+                    <div class="form-group" style="margin: 0;">
+                        <label for="annual_interest_rate">Annual Interest Rate (%)</label>
+                        <input type="number" id="annual_interest_rate" name="annual_interest_rate" min="0" max="60" step="0.01" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="margin: 0;">
+                        <label for="tenure_months">Tenure (Months)</label>
+                        <input type="number" id="tenure_months" name="tenure_months" min="1" max="600" required>
+                    </div>
+                    <div class="form-group" style="margin: 0; display: flex; align-items: end;">
+                        <button type="submit" class="btn-success" style="width: auto;">Create Loan Account</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Your Loan Accounts</h3>
+            {% if loans %}
+                {% for loan in loans %}
+                <div style="border: 1px solid var(--border-color); border-radius: 10px; padding: 1rem; margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                        <div>
+                            <h4 style="margin-bottom: 0.25rem;">{{ loan['loan_name'] }}</h4>
+                            <p style="margin: 0; color: var(--gray-text);">
+                                Linked EMI Account: <strong>{{ loan['linked_account_type'] | title }}</strong>
+                            </p>
+                        </div>
+                        <div>
+                            {% if loan['status'] == 'Active' %}
+                            <span class="admin-badge admin-badge-yes">Active</span>
+                            {% else %}
+                            <span class="admin-badge admin-badge-no">Closed</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="stats-grid" style="margin-bottom: 0.75rem;">
+                        <div class="stat-box">
+                            <div class="stat-value">₹{{ loan['principal_amount'] }}</div>
+                            <div class="stat-label">Principal</div>
+                        </div>
+                        <div class="stat-box" style="border-top-color: #6366f1;">
+                            <div class="stat-value" style="color: #6366f1;">₹{{ loan['monthly_emi'] }}</div>
+                            <div class="stat-label">Monthly EMI</div>
+                        </div>
+                        <div class="stat-box" style="border-top-color: #ef4444;">
+                            <div class="stat-value" style="color: #ef4444;">₹{{ loan['outstanding_amount'] }}</div>
+                            <div class="stat-label">Outstanding</div>
+                        </div>
+                        <div class="stat-box" style="border-top-color: #0ea5e9;">
+                            <div class="stat-value" style="color: #0ea5e9;">{{ loan['paid_installments'] }}/{{ loan['tenure_months'] }}</div>
+                            <div class="stat-label">EMIs Paid</div>
+                        </div>
+                    </div>
+
+                    {% set progress = (loan['paid_installments'] / loan['tenure_months'] * 100) if loan['tenure_months'] > 0 else 0 %}
+                    <div style="background: var(--light-bg); border-radius: 8px; height: 26px; overflow: hidden; margin-bottom: 0.75rem;">
+                        <div class="budget-progress-fill budget-progress-success" data-progress-width="{{ progress }}">
+                            {{ '%.0f'|format(progress) }}%
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <small style="color: var(--gray-text);">
+                            Created: {{ loan['created_at'][:10] if loan['created_at'] else 'N/A' }}
+                        </small>
+                        {% if loan['status'] == 'Active' and loan['paid_installments'] < loan['tenure_months'] %}
+                        <form action="/loans/{{ loan['id'] }}/pay-emi" method="POST" style="display: inline;">
+                            <button type="submit" class="btn-small" style="width: auto; background: #0284c7;">
+                                Pay EMI ₹{{ loan['monthly_emi'] }}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--gray-text);">No loan accounts found. Create your first loan account above.</p>
+            {% endif %}
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/dashboard" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('[data-progress-width]').forEach((bar) => {
+            const width = Number(bar.getAttribute('data-progress-width')) || 0;
+            const bounded = Math.max(0, Math.min(100, width));
+            bar.style.width = `${bounded}%`;
+        });
+    </script>
+</body>
+</html>

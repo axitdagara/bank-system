@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/admin/dashboard">Admin</a></li>
+                <li><a href="/admin/users">Users</a></li>
+                <li><a href="/admin/transactions">Transactions</a></li>
+                <li><a href="/admin/audit-logs">Audit Logs</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2 style="margin-bottom: 2rem; color: var(--dark-text);">📋 Audit Logs</h2>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <form action="/admin/audit-logs" method="GET" class="card-form" style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 0.75rem; align-items: end;">
+                <div>
+                    <label style="margin-bottom: 0.4rem; display: block;">Search (name, email, details)</label>
+                    <input type="text" name="q" value="{{ query }}" placeholder="Search logs...">
+                </div>
+                <div>
+                    <label style="margin-bottom: 0.4rem; display: block;">Action</label>
+                    <select name="action">
+                        <option value="all" {% if selected_action == 'all' %}selected{% endif %}>All Actions</option>
+                        {% for action in actions %}
+                        <option value="{{ action['action'] }}" {% if selected_action == action['action'] %}selected{% endif %}>{{ action['action'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn-small" style="width: auto;">Filter</button>
+            </form>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if logs %}
+                        {% for log in logs %}
+                        <tr>
+                            <td>
+                                <strong>{{ log['name'] or 'Unknown User' }}</strong><br>
+                                <small style="color: var(--gray-text);">{{ log['email'] or 'N/A' }}</small>
+                            </td>
+                            <td>
+                                <span style="background: #e0e7ff; color: #3730a3; padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
+                                    {{ log['action'] }}
+                                </span>
+                            </td>
+                            <td>{{ log['details'] or '-' }}</td>
+                            <td>{{ log['timestamp'][:16] if log['timestamp'] else 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--gray-text); padding: 2rem;">
+                            No logs found for selected filters
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/admin/dashboard" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Admin Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

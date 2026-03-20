@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/transactions">Transactions</a></li>
+                <li><a href="/transfer">Transfer</a></li>
+                <li><a href="/loans">Loans</a></li>
+                <li><a href="/budget">Budget</a></li>
+                <li><a href="/analytics">Analytics</a></li>
+                <li><a href="/profile">Profile</a></li>
+                {% if user['is_admin'] %}
+                <li><a href="/admin/dashboard">Admin</a></li>
+                {% endif %}
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="dashboard-header">
+            <div class="welcome-section">
+                <h2>Welcome back, {{ user["name"] }}! 👋</h2>
+                <p style="color: var(--gray-text);">Here's your financial overview</p>
+            </div>
+            <a href="/profile" class="btn-secondary btn-small">Edit Profile</a>
+        </div>
+
+        <!-- Balance Card -->
+        <div class="balance-card">
+            <div class="balance-label">Total Balance</div>
+            <div class="balance-amount">₹{{ user["balance"] }}</div>
+            <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
+                <span class="admin-badge admin-badge-yes">Savings: ₹{{ user['savings_balance'] or 0 }}</span>
+                <span class="admin-badge admin-badge-no">Current: ₹{{ user['current_balance'] or 0 }}</span>
+            </div>
+            <p style="color: var(--gray-text); margin-top: 1rem;">Account is secure and active</p>
+        </div>
+
+        <!-- AI Health Score & Insights -->
+        <div class="dashboard-grid" style="margin-bottom: 2rem;">
+            <!-- Health Score -->
+            <div class="card">
+                <h3>💪 Account Health</h3>
+                <div style="text-align: center; padding: 1.5rem 0;">
+                    <div style="width: 120px; height: 120px; margin: 0 auto 1rem; position: relative; display: flex; align-items: center; justify-content: center;">
+                        <svg style="width: 100%; height: 100%; transform: rotate(-90deg);">
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="8"></circle>
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--primary-color)" stroke-width="8" stroke-dasharray="{% set percentage = (health_score / 100) * 314 %}{{ percentage }} 314" stroke-linecap="round"></circle>
+                        </svg>
+                        <div style="position: absolute; text-align: center;">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--primary-color);">{{ health_score }}%</div>
+                            <div style="font-size: 0.8rem; color: var(--gray-text);">Healthy</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Recommendations -->
+            <div class="card insights-card">
+                <h3>🤖 AI Insights</h3>
+                <p style="margin: 1rem 0; font-size: 1rem;">{{ insights['recommendation'] }}</p>
+                <div class="insights-snapshot" style="font-size: 0.9rem;">
+                    <small style="opacity: 0.9;">30-Day Summary</small>
+                    <div style="display: flex; justify-content: space-between; margin-top: 0.5rem; font-weight: 600;">
+                        <span>Deposits: ₹{{ insights['total_deposit'] }}</span>
+                        <span>Withdraws: ₹{{ insights['total_withdrawal'] }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        {% if stats %}
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value">{{ stats["total_deposits"] or 0 }}</div>
+                <div class="stat-label">Total Deposits</div>
+            </div>
+            <div class="stat-box" style="border-top-color: var(--danger-color);">
+                <div class="stat-value" style="color: var(--danger-color);">{{ stats["total_withdraws"] or 0 }}</div>
+                <div class="stat-label">Total Withdraws</div>
+            </div>
+            <div class="stat-box" style="border-top-color: var(--success-color);">
+                <div class="stat-value" style="color: var(--success-color);">{{ stats["total_transactions"] or 0 }}</div>
+                <div class="stat-label">Total Transactions</div>
+            </div>
+            <div class="stat-box" style="border-top-color: #7c3aed;">
+                <div class="stat-value" style="color: #7c3aed;">{{ loan_summary['active_loans'] or 0 }}</div>
+                <div class="stat-label">Active Loans</div>
+            </div>
+            <div class="stat-box" style="border-top-color: #0ea5e9;">
+                <div class="stat-value" style="color: #0ea5e9;">₹{{ loan_summary['monthly_emi_total'] or 0 }}</div>
+                <div class="stat-label">Monthly EMI Total</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <h3>🏦 Loan Accounts</h3>
+            {% if (loan_summary['active_loans'] or 0) > 0 %}
+            <p style="color: var(--gray-text); margin-bottom: 1rem;">
+                You have {{ loan_summary['active_loans'] }} active loan(s). Next monthly EMI commitment is ₹{{ loan_summary['monthly_emi_total'] }}.
+            </p>
+            {% else %}
+            <p style="color: var(--gray-text); margin-bottom: 1rem;">No active loans yet. Create a loan account and link EMI to Savings or Current account.</p>
+            {% endif %}
+            <a href="/loans" class="btn-secondary btn-small" style="display: inline-block; text-decoration: none; color: white;">Manage Loan Accounts</a>
+        </div>
+
+        <!-- Operations -->
+        <div class="dashboard-grid">
+            <!-- Deposit Card -->
+            <div class="card">
+                <h3>💳 Deposit Money</h3>
+                <form action="/deposit" method="post" class="card-form">
+                    <input type="number" name="amount" placeholder="Enter amount" min="1" required>
+                    <select name="account_type" required>
+                        <option value="savings">Savings</option>
+                        <option value="current">Current</option>
+                    </select>
+                    <button type="submit" class="btn-success">Deposit</button>
+                </form>
+            </div>
+
+            <!-- Withdraw Card -->
+            <div class="card">
+                <h3>💸 Withdraw Money</h3>
+                <form action="/withdraw" method="post" class="card-form">
+                    <input type="number" name="amount" placeholder="Enter amount" min="1" required>
+                    <select name="account_type" required>
+                        <option value="savings">Savings</option>
+                        <option value="current">Current</option>
+                    </select>
+                    <button type="submit" class="btn-danger">Withdraw</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div style="margin-top: 2rem;">
+            <h3 style="margin-bottom: 1rem; color: var(--dark-text);">📊 Recent Transactions</h3>
+            {% if transactions %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Date & Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td>
+                                <span class="transaction-type {% if t['type'] == 'Deposit' %}type-deposit{% else %}type-withdraw{% endif %}">
+                                    {{ t["type"] }}
+                                </span>
+                            </td>
+                            <td><strong>₹{{ t["amount"] }}</strong></td>
+                            <td>{{ t["date"][:16] if t["date"] else "N/A" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div style="text-align: center; margin-top: 1rem;">
+                <a href="/transactions" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">View All Transactions →</a>
+            </div>
+            {% else %}
+            <div class="card" style="text-align: center; color: var(--gray-text);">
+                <p>No transactions yet. Start by making your first deposit!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

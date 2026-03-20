@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BankFlow - Modern Banking System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/login">Login</a></li>
+                <li><a href="/register_page">Register</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <h1>Welcome to BankFlow</h1>
+        <p>Your secure, modern banking platform for managing finances</p>
+        <div class="hero-buttons">
+            <a href="/login" class="btn-primary">Login</a>
+            <a href="/register_page" class="btn-outline">Create Account</a>
+        </div>
+    </div>
+
+    <section class="feature-band">
+        <div class="container">
+            <h2 class="feature-title">Features</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>🔒 Secure</h3>
+                    <p>Industry-leading security with encrypted passwords</p>
+                </div>
+                <div class="feature-card">
+                    <h3>⚡ Fast</h3>
+                    <p>Instant transactions and real-time balance updates</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📊 Transparent</h3>
+                    <p>Complete transaction history and detailed analytics</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

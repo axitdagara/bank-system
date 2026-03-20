@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget Management - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/transactions">Transactions</a></li>
+                <li><a href="/transfer">Transfer</a></li>
+                <li><a href="/loans">Loans</a></li>
+                <li><a href="/budget">Budget</a></li>
+                <li><a href="/analytics">Analytics</a></li>
+                <li><a href="/profile">Profile</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div style="max-width: 800px; margin: 2rem auto;">
+            <h2 style="margin-bottom: 2rem;">📊 Budget Management</h2>
+
+            <div class="dashboard-grid">
+                <!-- Set Budget -->
+                <div class="card">
+                    <h3>Set Monthly Budget</h3>
+                    <form action="/budget" method="post" class="profile-form">
+                        <div class="form-group">
+                            <label for="budget_amount">Monthly Budget (₹)</label>
+                            <input type="number" id="budget_amount" name="budget_amount" 
+                                   placeholder="Enter budget amount" min="1" required
+                                   value="{{ budget['amount'] if budget else '' }}">
+                        </div>
+                        <button type="submit" class="btn-success">Update Budget</button>
+                    </form>
+                </div>
+
+                <!-- Budget Status -->
+                {% if budget %}
+                <div class="card">
+                    <h3>Budget Status</h3>
+                    <div style="margin: 1.5rem 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span>Monthly Limit:</span>
+                            <strong>₹{{ budget['amount'] }}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span>Already Spent:</span>
+                            <strong style="color: var(--danger-color);">₹{{ total_spent }}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                            <span>Remaining:</span>
+                            <strong class="{% if remaining < 0 %}amount-negative{% else %}amount-positive{% endif %}">₹{{ remaining }}</strong>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div style="background: var(--light-bg); border-radius: 8px; height: 30px; overflow: hidden;">
+                            {% set percentage = (total_spent / budget['amount'] * 100) if budget['amount'] > 0 else 0 %}
+                            {% set progress_width = [percentage, 100] | min %}
+                            <div class="budget-progress-fill {% if percentage > 100 %}budget-progress-danger{% elif percentage > 80 %}budget-progress-warning{% else %}budget-progress-success{% endif %}"
+                                 data-progress-width="{{ progress_width }}">
+                                {{ "%.0f"|format(percentage) }}%
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if remaining < 0 %}
+                    <div class="alert alert-warning" style="margin-top: 1rem;">
+                        ⚠️ Budget exceeded! You've spent ₹{{ remaining | abs }} more than your budget.
+                    </div>
+                    {% elif percentage > 80 %}
+                    <div class="alert alert-warning" style="margin-top: 1rem;">
+                        ⚠️ You're approaching your budget limit. Be cautious with spending.
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success" style="margin-top: 1rem;">
+                        ✅ You're within your budget. Keep up the good spending habits!
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="card" style="text-align: center; color: var(--gray-text);">
+                    <p>No budget set yet. Create one to start tracking your spending!</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <a href="/dashboard" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('[data-progress-width]').forEach((bar) => {
+            const width = Number(bar.getAttribute('data-progress-width')) || 0;
+            const bounded = Math.max(0, Math.min(100, width));
+            bar.style.width = `${bounded}%`;
+        });
+    </script>
+</body>
+</html>

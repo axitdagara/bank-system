@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - BankFlow</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">💰 BankFlow</a>
+            <ul class="nav-links">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/transactions">Transactions</a></li>
+                <li><a href="/loans">Loans</a></li>
+                <li><a href="/profile">Profile</a></li>
+                <li><a href="/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div style="margin-bottom: 2rem;">
+            <h2 style="color: var(--dark-text); margin-bottom: 0.5rem;">📊 Transaction History</h2>
+            <p style="color: var(--gray-text);">All your banking transactions</p>
+        </div>
+
+        {% if transactions %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>#{{ t["id"] }}</td>
+                        <td>
+                            <span class="transaction-type {% if t['type'] == 'Deposit' %}type-deposit{% elif t['type'] in ['Withdraw', 'Transfer', 'Loan EMI'] %}type-withdraw{% else %}admin-badge admin-badge-yes{% endif %}">
+                                {{ t["type"] }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong class="{% if t['type'] == 'Deposit' %}amount-positive{% else %}amount-negative{% endif %}">
+                                {% if t['type'] == 'Deposit' %}+{% else %}-{% endif %}₹{{ t["amount"] }}
+                            </strong>
+                        </td>
+                        <td>{{ t["date"][:16] if t["date"] else "N/A" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card" style="text-align: center; padding: 3rem; color: var(--gray-text);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+            <h3>No Transactions Yet</h3>
+            <p>Start by making your first deposit or withdrawal</p>
+            <a href="/dashboard" class="btn-primary" style="width: auto; display: inline-block; padding: 0.75rem 1.5rem; text-decoration: none; margin-top: 1rem;">Go to Dashboard</a>
+        </div>
+        {% endif %}
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/dashboard" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">← Back to Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>
